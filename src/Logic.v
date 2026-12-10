@@ -67,7 +67,7 @@ module EdgeDetect (
         EVENT = 1'b0;
     end
     always @(posedge CLK) begin
-        if (RESETb) begin
+        if (RESETb == 0) begin
             TRIG_d = 1'b0;
             EVENT = 1'b0;
         end 
@@ -89,7 +89,7 @@ module Counter32 (
     output reg [31:0] COUNT
 );
 
-    always @(posedge) begin    
+    always @(posedge CLK) begin    
         if (RESETb == 0)
             COUNT <= 32'b0;
         else begin
@@ -103,14 +103,3 @@ module Counter32 (
 
 endmodule
 
-module RunningControl (
-    input wire CLK,
-    input wire RESETb,
-    input wire ENABLE,
-    // input wire START,
-    // input wire STOP,
-);
-
-    // TODO
-    
-endmodule
