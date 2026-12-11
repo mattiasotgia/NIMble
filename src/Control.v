@@ -58,7 +58,6 @@ module RunningOneCycleControl #(
 
 endmodule
 
-
 module RunningMultiCycleControl #(
     parameter [63:0] CLK_FREQ_HZ = 64'd31_250_000
 )(
