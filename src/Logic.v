@@ -58,8 +58,8 @@ module EdgeDetect (
     input  wire CLK,
     input  wire TRIG,
     input  wire RESETb, // Reset (low)
-    input  wire ENABLE, // Enable gate (runing mode 1, all other modes 0)
-    output reg  EVENT,
+    input  wire ENABLE, // Enable gate (running mode 1, all other modes 0)
+    output reg  EVENT
 );
     reg TRIG_d;
     initial begin
@@ -70,12 +70,11 @@ module EdgeDetect (
         if (RESETb == 0) begin
             TRIG_d = 1'b0;
             EVENT = 1'b0;
-        end 
-        else begin
-            if (ENABLE) begin
-                TRIG_d <= TRIG;
-                EVENT <= TRIG & ~TRIG_d;
-            end
+        end else begin
+            //if (ENABLE) begin
+            TRIG_d <= TRIG;
+            EVENT <= ENABLE & TRIG & ~TRIG_d;
+            //end
         end
     end
 endmodule
@@ -83,7 +82,7 @@ endmodule
 module Counter32 (
     input wire        CLK,
     input wire        RESETb,
-    input wire        ENABLE,
+    //input wire        ENABLE,
     input wire        CLEAR,
     input wire        EVENT,
     output reg [31:0] COUNT
@@ -93,7 +92,8 @@ module Counter32 (
         if (RESETb == 0)
             COUNT <= 32'b0;
         else begin
-            if (CLEAR == 1'b1 || ~ENABLE)
+            //if (CLEAR == 1'b1 || ~ENABLE)
+            if (CLEAR == 1'b1)
                 COUNT <= 0;
             else begin
                 COUNT <= COUNT + {31'b0, EVENT};
