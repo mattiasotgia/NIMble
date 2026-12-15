@@ -30,7 +30,7 @@ module RunningOneCycleControl #(
     input  wire [31:0] TIME,          // acquisition time in seconds
     output reg         ENABLE,
     output reg         CLEAR_COUNTER,
-    output reg         FINISHED      
+    output reg         FINISHED
 );
 
     localparam [1:0] S_CLEAR = 2'd0,
