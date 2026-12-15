@@ -17,8 +17,9 @@
 // - TIME: time of the cylce passed in units of seconds
 // - ENABLE: enable the acquisition (therefore disables any change 
 //           of the configuration)
-// - CLEAR_COUNTER: 
-// - FINISHED: 
+// - CLEAR_COUNTER: output to be sent to the counter, controls whether the 
+//                  counter should be cleared
+// - FINISHED: issues a "cycle finished" 1 signal
 // ooooOOOoooOOOoooOOOoooOOOoooo
 module RunningOneCycleControl #(
     parameter [63:0] CLK_FREQ_HZ = 64'd1000
@@ -103,18 +104,18 @@ endmodule
 // - FINISHED: signal that all cycles have finished
 //
 // ooooOOOoooOOOoooOOOoooOOOoooo
-// Controllo di N cicli di acquisizione, con fasi separate nel tempo:
+// This modules controls the acquisition of N cycles like
 //
-//   [ciclo: ENABLE alto] -> sleep -> [display risultati] -> sleep -> [ciclo dopo]
-//                         PRE_SLEEP    DISPLAY_CLK       POST_SLEEP_CLK
+//   [cylce: ENABLE alto] -> sleep -> [display results] -> sleep -> [next cycle]
+//                         PRE_SLEEP    DISPLAY_CLK    POST_SLEEP_CLK
 //
-// Durante sleep e display ENABLE e' basso e il contatore degli eventi (fuori da
-// questo modulo) mantiene il valore del ciclo appena concluso: viene azzerato
-// da CLEAR_COUNTER solo alla ripartenza, dopo il secondo sleep.
+// During the "sleep" and "display" phases, ENABLE is low and the counter (implemented
+//  outside this module) keeps the count of this cycle. after the second "sleep" 
+// phase, the counter is cleared by the issuing of the CLEAR_COUNTER signal.
 //
-// Tutte le durate sono in cicli di clock, minimo 1 (0 viene trattato come 1).
-// Tra la fine di un ciclo e l'inizio del successivo ENABLE resta quindi basso
-// per circa PRE_SLEEP_CLK + DISPLAY_CLK + POST_SLEEP_CLK + 5 clock.
+// In the module the time durations are converted in clock counts. 0 is ALWAYS 
+// threated like 1. Between the end of one cycle and the start of the second, 
+// ENABLE is lowered for PRE_SLEEP_CLK + DISPLAY_CLK + POST_SLEEP_CLK + 5 clock.
 // ooooOOOoooOOOoooOOOoooOOOoooo
 
 module RunningMultiCycleControl #(
@@ -125,15 +126,15 @@ module RunningMultiCycleControl #(
 )(
     input  wire        CLK,
     input  wire        RESETb,
-    input  wire        CLEAR,          // clear is also the start command
-    input  wire [31:0] TIME,           // durata di ogni ciclo, in secondi
-    input  wire [31:0] N_CYCLES,       // numero di cicli (0 viene trattato come 1)
-    output wire        ENABLE,         // abilita il conteggio degli eventi
-    output wire        CLEAR_COUNTER,  // azzera il contatore a inizio ciclo
-    output reg         CYCLE_DONE,     // impulso di 1 clk: il ciclo e' appena finito
-    output reg         DISPLAY,        // alto per DISPLAY_CLK clk: fase di display
-    output reg  [31:0] CYCLE_INDEX,    // indice (da 0) del ciclo in corso / appena concluso
-    output reg         FINISHED        // tutti i cicli completati (dopo l'ultimo display)
+    input  wire        CLEAR,
+    input  wire [31:0] TIME,
+    input  wire [31:0] N_CYCLES,
+    output wire        ENABLE,
+    output wire        CLEAR_COUNTER,
+    output reg         CYCLE_DONE,
+    output reg         DISPLAY,
+    output reg  [31:0] CYCLE_INDEX,
+    output reg         FINISHED
 );
 
     localparam [3:0] S_START   = 4'd0,
@@ -175,11 +176,11 @@ module RunningMultiCycleControl #(
         end else begin
             case (state)
                 S_START: begin
-                    n_latched <= N_CYCLES;          // latch una volta sola
+                    n_latched <= N_CYCLES; // Latches once
                     state     <= S_WAIT;
                 end
 
-                S_WAIT: begin                       // ciclo in corso
+                S_WAIT: begin // Waiting for one cycle to end...
                     if (one_finished) begin
                         CYCLE_DONE <= 1'b1;
                         tmr        <= 32'd0;
@@ -187,7 +188,7 @@ module RunningMultiCycleControl #(
                     end
                 end
 
-                S_PRE: begin                        // sleep: fine ciclo -> display
+                S_PRE: begin // End of one cycle, going to the next
                     CYCLE_DONE <= 1'b0;
                     if (tmr + 32'd1 >= PRE_SLEEP_CLK) begin
                         tmr     <= 32'd0;
@@ -198,7 +199,7 @@ module RunningMultiCycleControl #(
                     end
                 end
 
-                S_SHOW: begin                       // display dei risultati
+                S_SHOW: begin // Display gets updated with latest results 
                     if (tmr + 32'd1 >= DISPLAY_CLK) begin
                         tmr     <= 32'd0;
                         DISPLAY <= 1'b0;
@@ -208,7 +209,7 @@ module RunningMultiCycleControl #(
                     end
                 end
 
-                S_POST: begin                       // sleep: display -> ciclo dopo
+                S_POST: begin // Switching from Display to new acquisition
                     if (tmr + 32'd1 >= POST_SLEEP_CLK) begin
                         tmr   <= 32'd0;
                         state <= (CYCLE_INDEX + 32'd1 >= n_latched) ? S_END : S_RESTART;
@@ -219,11 +220,11 @@ module RunningMultiCycleControl #(
 
                 S_RESTART: begin
                     CYCLE_INDEX <= CYCLE_INDEX + 32'd1;
-                    restart_r   <= 1'b1;            // fa ripartire il modulo interno
+                    restart_r   <= 1'b1; // Restart (clean) the one cycle module
                     state       <= S_RELEASE;
                 end
 
-                S_RELEASE: begin                    // aspetta che FINISHED interno cali
+                S_RELEASE: begin // Waits for the FINISHED signal on the internal modules
                     restart_r <= 1'b0;
                     state     <= S_WAIT;
                 end
@@ -234,7 +235,7 @@ module RunningMultiCycleControl #(
                 end
 
                 S_HOLD: begin
-                    FINISHED <= 1'b1;               // fino a CLEAR / RESETb
+                    FINISHED <= 1'b1; // Until CLEAR / RESETb
                 end
 
                 default: state <= S_START;
