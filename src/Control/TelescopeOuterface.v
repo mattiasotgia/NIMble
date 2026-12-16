@@ -44,6 +44,9 @@ module CoincidenceAcquisition #(
     output reg         RESULT_VALID,    // 1 solo durante il display (DISPLAY_CLK clk)
     output reg  [31:0] RESULT,          // coincidenze del ciclo appena concluso (0 fuori display)
     output reg  [31:0] RESULT_INDEX,    // numero (da 0) di quel ciclo (0 fuori display)
+
+    // pass-through 
+    output wire        CYCLE_DONE,
     output wire        FINISHED,        // tutti i cicli completati
 
     // utili per debug / ILA
@@ -52,7 +55,6 @@ module CoincidenceAcquisition #(
 );
 
     wire        clear_counter;
-    wire        cycle_done;
     wire        display;
     wire [31:0] cycle_index;
     wire [5:0]  hit;
@@ -73,7 +75,7 @@ module CoincidenceAcquisition #(
         .N_CYCLES      (N_CYCLES),
         .ENABLE        (ENABLE),
         .CLEAR_COUNTER (clear_counter),
-        .CYCLE_DONE    (cycle_done),
+        .CYCLE_DONE    (CYCLE_DONE),
         .DISPLAY       (display),
         .CYCLE_INDEX   (cycle_index),
         .FINISHED      (FINISHED)
@@ -125,7 +127,7 @@ module CoincidenceAcquisition #(
             RESULT_INDEX <= 32'd0;
         end else begin
             RESULT_VALID <= display;
-            RESULT       <= display ? count       : 32'd0;
+            RESULT <= count // <= display ? count : 32'd0; 
             RESULT_INDEX <= display ? cycle_index : 32'd0;
         end
     end

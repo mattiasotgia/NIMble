@@ -106,10 +106,60 @@ module ResetSyncronizer (
     assign RESETb_OUT = ff[1];
 endmodule
 
-// module  #(
-    
-// ) (
-    
-// );
-    
-// endmodule
+module LocalConfiguration #(
+    parameter [63:0] CLK_FREQ_HZ = 64'd31_250_000
+) (
+    // inputs
+    input wire        CLK,
+    input wire        IS_LOCAL, 
+    // In the "upstream module", for example TIME <= is_local ? LOCAL_TIME : REMOTE_TIME;
+    input wire        RESETb, // .RESETb(ResetSyncronizer.RESETb_OUT)
+    input wire        START,  // .START(SelectorLongpress.SHORT_PULSE)
+    input wire        CYCLE_DONE,
+    input wire        ACQUISITION_DONE, 
+    input wire [31:0] RE_CONTROL,
+    // outputs 
+    // * telescope
+    output wire       START,
+    // * display
+    output reg [6:0]  CFG_IDX,
+    output reg [2:0]  N_INPUTS,
+    output reg [31:0] TIME, // 1s base
+    output reg [31:0] CURRENT_TIME, // 1s base
+    output reg [31:0] N_CYCLES,
+    output reg [31:0] CYCLE_INDEX,
+    output reg [31:0] COUNT,
+    output reg        IS_RUNNING
+);
+
+    localparam [2:0] S_INIT             = 3'd0,
+                     S_LOGIC_SELECTOR   = 3'd1,
+                     S_NINPUTS_SELECTOR = 3'd2,
+                     S_TIME_SELECTOR    = 3'd3,
+                     S_NCYCLES_SELECTOR = 3'd4,
+                     S_ISSUE_START      = 3'd5,
+                     S_WAIT             = 3'd6,
+                     S_SENDOUT          = 3'd7;
+
+    reg [2:0] state;
+
+    always @(posedge CLK) begin
+        if (!RESETb || CLEAR) begin
+            state        <= S_INIT;
+            CFG_IDX      <= 7'd0;
+            N_INPUTS     <= 3'b0;
+            TIME         <= 32'b0;
+            CURRENT_TIME <= 32'b0;
+            N_CYCLES     <= 32'd0;
+            CYCLE_INDEX  <= 32'b0;
+            COUNT        <= 32'd0;
+            IS_RUNNING   <= 1'd0;
+        end
+        else begin
+        
+        // Here put the state machine
+
+        end
+    end
+
+endmodule
