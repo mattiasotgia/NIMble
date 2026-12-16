@@ -144,7 +144,7 @@ module LocalConfiguration #(
     reg [2:0] state;
 
     always @(posedge CLK) begin
-        if (!RESETb || CLEAR) begin
+        if (!RESETb || IS_LOCAL) begin
             state        <= S_INIT;
             CFG_IDX      <= 7'd0;
             N_INPUTS     <= 3'b0;
